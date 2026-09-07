@@ -128,6 +128,9 @@ private enum IdeviceBridge {
 
         guard let adapterHandle = context.adapterHandle,
               let handshakeHandle = context.handshakeHandle else {
+            LogManager.shared.addErrorLog(
+                "\(TunnelStage.rsdHandshake) FAILED: startTunnel returned without an error but the app holds adapter=\(context.adapterHandle == nil ? "null" : "ok") handshake=\(context.handshakeHandle == nil ? "null" : "ok"), so no RSD client can be opened"
+            )
             throw makeError(message: "Tunnel is not connected")
         }
 
@@ -438,7 +441,7 @@ func simulate_location(_ deviceIP: String, _ latitude: Double, _ longitude: Doub
     let inetResult = deviceIP.withCString { inet_pton(AF_INET, $0, &address.sin_addr) }
     guard inetResult == 1 else {
         LogManager.shared.addErrorLog(
-            "simulate_location failed (code \(LocationSimulationStatus.invalidIP)): “\(deviceIP)” is not a valid IPv4 address. Check the target device IP in Settings."
+            "\(TunnelStage.targetAddress) simulate_location failed (code \(LocationSimulationStatus.invalidIP)): “\(deviceIP)” is not a valid IPv4 address. Check the target device IP in Settings."
         )
         return LocationSimulationStatus.invalidIP
     }
@@ -479,7 +482,7 @@ func simulate_location(_ deviceIP: String, _ latitude: Double, _ longitude: Doub
 
     if let providerError {
         LogManager.shared.addErrorLog(
-            "simulate_location failed (code \(LocationSimulationStatus.providerCreate)): could not open the tunnel to \(deviceIP):49152 — \(IdeviceBridge.detail(from: providerError)). Check that LocalDevVPN is connected."
+            "\(TunnelStage.connect) simulate_location failed (code \(LocationSimulationStatus.providerCreate)): tunnel_create_rppairing to \(deviceIP):49152 — \(IdeviceBridge.detail(from: providerError)). This call does the TCP connect and then the RPPairing handshake — \"connection refused\"/os error 61 means nothing is listening there (LocalDevVPN not connected, or the wrong target IP); a broken pipe (os error 32), reset (54) or a pair-verify error means the TCP connect succeeded and the device dropped the pairing handshake, which points at the pairing file or Developer Mode."
         )
         idevice_error_free(providerError)
         LocationSimulationState.cleanup()
@@ -493,7 +496,7 @@ func simulate_location(_ deviceIP: String, _ latitude: Double, _ longitude: Doub
     )
     if let remoteServerError {
         LogManager.shared.addErrorLog(
-            "simulate_location failed (code \(LocationSimulationStatus.remoteServer)): could not connect to the remote service on \(deviceIP):49152 — \(IdeviceBridge.detail(from: remoteServerError))"
+            "\(TunnelStage.remoteServer) simulate_location failed (code \(LocationSimulationStatus.remoteServer)): remote_server_connect_rsd to \(deviceIP):49152 — \(IdeviceBridge.detail(from: remoteServerError)). The tunnel and the RSD handshake are both up at this point, so the failure is on the device side of RemoteXPC."
         )
         idevice_error_free(remoteServerError)
         LocationSimulationState.cleanup()

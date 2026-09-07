@@ -65,7 +65,7 @@ final class TunnelManager: ObservableObject {
         case .success:
             isConnected = true
             LogManager.shared.addInfoLog(
-                "Tunnel connected successfully to \(DeviceConnectionContext.targetIPAddress):49152"
+                "Tunnel connected successfully to \(DeviceConnectionContext.targetIPAddress):49152 — all tunnel[n/5] stages passed"
             )
             mountDeveloperDiskImageIfNeeded()
         case .failure(let error):
@@ -171,9 +171,16 @@ func markTunnelDisconnected() {
     TunnelManager.shared.markDisconnected()
 }
 
+/// The summary line under every "Connection Error" alert.
+///
+/// Deliberately a summary and not the whole story: `JITEnableContext` has
+/// already written a `tunnel[n/5 …]` line naming the exact stage that produced
+/// this code and message, and this line points at it so a screenshot of the log
+/// reads top-down as pairing file → address → TCP+RPPairing → RSD handshake →
+/// failure summary.
 private func tunnelConnectionLogMessage(for error: NSError) -> String {
     let target = "\(DeviceConnectionContext.targetIPAddress):49152"
-    return "Tunnel connection failed for \(target): \(error.localizedDescription) (Domain: \(error.domain), Code: \(error.code), Raw: \(String(describing: error)))"
+    return "Tunnel connection failed for \(target) — code \(error.code): \(error.localizedDescription) (domain \(error.domain)). The tunnel[n/5] line above names the stage that produced it. Raw: \(String(describing: error))"
 }
 
 private func tunnelConnectionAlertMessage(for error: NSError) -> String {

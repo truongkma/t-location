@@ -129,6 +129,9 @@ struct SettingsView: View {
     // Linked sync file. A singleton that outlives this sheet, so `@ObservedObject`
     // rather than `@StateObject`: this view watches it, it does not own it.
     @ObservedObject private var syncFile = BookmarkSyncFile.shared
+    /// Only for the error badge on the Logs row — the log itself is read by
+    /// `LogsView`. Another singleton this view watches rather than owns.
+    @ObservedObject private var logManager = LogManager.shared
     @State private var isSyncing = false
     @State private var syncMessage: (text: String, isError: Bool)?
 
@@ -154,32 +157,51 @@ struct SettingsView: View {
                 languageSection
 
                 Section("Pairing File") {
+                    // Deliberately not a green "imported" tick.
+                    //
+                    // The only thing this app can cheaply know is that a file
+                    // exists at the expected path; whether the device still
+                    // accepts it is answered by the pairing handshake inside
+                    // `tunnel_create_rppairing` and nowhere else. A reassuring
+                    // checkmark next to a pairing file that has since expired is
+                    // exactly what kept one user re-reading this row while every
+                    // connection attempt failed, so the row now says only what
+                    // is true and points at the one action that can help.
                     if pairingFileExists {
-                        Label("Pairing file imported", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Label("Pairing file present", systemImage: "doc.text.fill")
+                            Text("TLocation cannot tell whether it still works until it connects to the device. If connecting keeps failing, replace it with a freshly generated file.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
                     }
 
+                    // One button, always live, and its label says what the tap
+                    // will actually do.
+                    //
+                    // This used to be a prominent "Import Pairing File" that was
+                    // `.disabled` once a file existed, with a small "Replace
+                    // Pairing File" link underneath. A disabled row in a Form
+                    // looks very much like an enabled one, so tapping the
+                    // obvious button did nothing at all — no picker, no message
+                    // — and a user reasonably concluded they had replaced the
+                    // file when they had not. A control that swallows a tap is
+                    // worse than no control, and the original point of the
+                    // disabling (don't re-import by accident) is served just as
+                    // well by a button that says "Replace".
                     Button {
+                        pairingImportMessage = nil
                         pendingImport = .pairingFile
                         requestedImport = .pairingFile
                     } label: {
-                        Label("Import Pairing File", systemImage: "doc.badge.plus")
+                        Label(
+                            pairingFileExists ? "Replace Pairing File" : "Import Pairing File",
+                            systemImage: pairingFileExists ? "arrow.triangle.2.circlepath" : "doc.badge.plus"
+                        )
                     }
-                    .disabled(isImportingFile || pairingFileExists)
-
-                    // A pairing file expires, so replacing one must stay possible.
-                    // Deliberately secondary: the prominent action above is
-                    // disabled once a file is in place, and this is the way back.
-                    if pairingFileExists {
-                        Button("Replace Pairing File") {
-                            pendingImport = .pairingFile
-                            requestedImport = .pairingFile
-                        }
-                        .buttonStyle(.plain)
-                        .font(.footnote)
-                        .foregroundStyle(.tint)
-                        .disabled(isImportingFile)
-                    }
+                    // The only remaining disabled state, and it lasts for the
+                    // duration of one file copy. The spinner row directly below
+                    // says why, so the tap is never silently ignored.
+                    .disabled(isImportingFile)
 
                     if isImportingFile {
                         HStack(spacing: 10) {
@@ -278,6 +300,23 @@ struct SettingsView: View {
                     } else if let result = ddiResultMessage {
                         Text(result.text).font(.caption).foregroundStyle(result.isError ? .red : .green)
                     }
+                }
+
+                Section("Diagnostics") {
+                    // A push, not a sheet: Settings is already inside a
+                    // `NavigationStack`, and the log screen adds no file
+                    // importer or exporter of its own — sharing goes through
+                    // `ShareLink` — so it cannot collide with the single
+                    // importer/exporter pair this view owns.
+                    NavigationLink {
+                        LogsView()
+                    } label: {
+                        Label("Logs", systemImage: "doc.text.magnifyingglass")
+                    }
+                    .badge(logManager.errorCount)
+
+                    Text("A record of what happened while connecting, mounting the DDI and simulating a location. Copy or share it when reporting a problem. Coordinates are never recorded.")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
 
                 Section("Help") {
