@@ -19,6 +19,22 @@ extension UserDefaults {
         /// write it.
         static let signingExpiryCheckedAt = "signingExpiryCheckedAt"
 
+        /// Bool: renew the signature automatically when it nears expiry. See
+        /// `SigningRenewer`. The Apple ID itself is in the Keychain, never here.
+        static let renewAutomatically = "renewAutomatically"
+        /// Anisette v3 server URL used for Apple ID logins. Absent = default.
+        static let renewAnisetteURL = "renewAnisetteURL"
+        /// `timeIntervalSince1970` of the last automatic renewal attempt, to
+        /// rate-limit retries against Apple.
+        static let renewLastAutoAttempt = "renewLastAutoAttempt"
+        /// The last renewal's outcome, kept across launches so an automatic
+        /// renewal can be confirmed later (the log lives in memory only):
+        /// `timeIntervalSince1970` of when it finished, whether it succeeded,
+        /// and either the new expiry (formatted) or the error message.
+        static let renewLastResultAt = "renewLastResultAt"
+        static let renewLastResultSucceeded = "renewLastResultSucceeded"
+        static let renewLastResultDetail = "renewLastResultDetail"
+
         /// Security-scoped URL bookmark for the JSON file the user linked as a
         /// bookmark sync file. See `BookmarkSyncFile`.
         static let bookmarkSyncFileBookmark = "bookmarkSyncFileBookmark"

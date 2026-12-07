@@ -93,15 +93,17 @@ final class SigningExpiryMonitor: ObservableObject {
     /// keeps that to the case where a simulation starts *during* the read; when
     /// one is already running the read is simply skipped, and the next call takes
     /// it. Nothing here is urgent enough to make a simulation wait for it.
-    func refreshIfPossible(reason: String) {
+    /// `force` skips the 30-minute floor; only `SigningRenewer` uses it, right
+    /// after installing a profile, so the new expiry shows at once.
+    func refreshIfPossible(reason: String, force: Bool = false) {
         guard Thread.isMainThread else {
-            DispatchQueue.main.async { self.refreshIfPossible(reason: reason) }
+            DispatchQueue.main.async { self.refreshIfPossible(reason: reason, force: force) }
             return
         }
 
         guard !isReading else { return }
 
-        if let reading, Date().timeIntervalSince(reading.checkedAt) < Self.refreshInterval {
+        if !force, let reading, Date().timeIntervalSince(reading.checkedAt) < Self.refreshInterval {
             return
         }
 
@@ -201,6 +203,10 @@ final class SigningExpiryMonitor: ObservableObject {
             newReading.checkedAt.timeIntervalSince1970,
             forKey: UserDefaults.Keys.signingExpiryCheckedAt
         )
+
+        // A fresh reading is the moment a renewal can actually run: the tunnel
+        // is up and nothing is simulating. It declines unless enabled and due.
+        SigningRenewer.shared.renewIfDue(expiry: newReading.expirationDate)
     }
 
     /// The timestamp is what records that a read ever happened, so its absence —

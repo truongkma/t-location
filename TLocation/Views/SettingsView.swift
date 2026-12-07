@@ -272,6 +272,8 @@ struct SettingsView: View {
 
                 bookmarkSyncSection
 
+                SigningRenewSection()
+
                 Section("Advanced") {
                     signingExpiryRows
 

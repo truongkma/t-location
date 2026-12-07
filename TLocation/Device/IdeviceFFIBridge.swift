@@ -170,9 +170,9 @@ extension JITEnableContext {
 
     /// Every provisioning profile installed on this device, as raw CMS blobs.
     ///
-    /// Read-only, and deliberately the *only* misagent call in the app: nothing
-    /// here installs (`misagent_install`) or removes (`misagent_remove`) a
-    /// profile. These are the profiles iOS itself validates against, which is why
+    /// Read-only. The one write is `installProvisioningProfile`, used only by
+    /// `SigningRenewer`; nothing in the app removes a profile. These are the
+    /// profiles iOS itself validates against, which is why
     /// they are worth reading — unlike the bundle's `embedded.mobileprovision`,
     /// they move when SideStore refreshes the app.
     ///
@@ -231,6 +231,36 @@ extension JITEnableContext {
                 }
 
                 return result
+            }
+        }
+    }
+
+    /// Installs one provisioning profile, replacing any with the same UUID. This
+    /// is how a renewal lands: the app binary is untouched, iOS just finds a
+    /// newer profile covering it. `profile_data` is only borrowed for the call.
+    func installProvisioningProfile(_ profile: Data) throws {
+        try IdeviceBridge.withTunnelHandles(for: self) { adapter, handshake in
+            try IdeviceBridge.withConnectedClient(
+                fallback: "Failed to connect to misagent",
+                missingClientMessage: "Misagent client was not created",
+                domain: "profiles",
+                connect: { misagent_connect_rsd(adapter, handshake, $0) },
+                cleanup: { misagent_client_free($0) }
+            ) { misagentClient in
+                let ffiError = profile.withUnsafeBytes { raw in
+                    misagent_install(
+                        misagentClient,
+                        raw.bindMemory(to: UInt8.self).baseAddress,
+                        raw.count
+                    )
+                }
+                if let ffiError {
+                    throw IdeviceBridge.consumeFFIError(
+                        ffiError,
+                        fallback: "Failed to install provisioning profile",
+                        domain: "profiles"
+                    )
+                }
             }
         }
     }

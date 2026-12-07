@@ -1,0 +1,23 @@
+[package]
+name = "tlocation-renew"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Built into TLocation/renew/libtlocation_renew.a by ./build-ios.sh.
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+# `install` is required: isideload uses idevice types unconditionally. No
+# `keyring-storage` (credentials live in the iOS Keychain, owned by Swift).
+isideload = { version = "=0.5.2", default-features = false, features = ["install", "fs-storage", "tokio-mt"] }
+rootcause = "0.12"
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

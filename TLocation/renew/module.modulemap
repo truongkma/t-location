@@ -1,0 +1,4 @@
+module TLocationRenew [system] {
+  header "tlocation_renew.h"
+  export *
+}

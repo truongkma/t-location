@@ -110,9 +110,10 @@ enum AppSigningInfo {
         expiry.timeIntervalSince(now) <= warningThreshold
     }
 
-    /// Localised short date, e.g. "12 Aug 2026".
+    /// Localised date and time, e.g. "12 Aug 2026, 17:20". The time matters:
+    /// a renewal moves the expiry by hours, which a date alone would hide.
     static func formatted(_ expiry: Date) -> String {
-        expiry.formatted(date: .abbreviated, time: .omitted)
+        expiry.formatted(date: .abbreviated, time: .shortened)
     }
 
     /// Human phrase for a positive duration: "5 days", "18 hours", "45 minutes".
