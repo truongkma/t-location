@@ -12,6 +12,13 @@
       "tintColor": "#2196F3",
       "versions": [
         {
+          "version": "1.6.0",
+          "date": "2026-12-07T10:58:43Z",
+          "downloadURL": "https://github.com/truongkma/t-location/releases/download/1.6.0/TLocation.ipa",
+          "size": 12268795,
+          "minOSVersion": "17.4"
+        },
+        {
           "version": "1.4.3",
           "date": "2026-08-18T23:25:36Z",
           "downloadURL": "https://github.com/truongkma/t-location/releases/download/1.4.3/TLocation.ipa",
