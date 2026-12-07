@@ -304,6 +304,9 @@ struct SettingsView: View {
                     }
                 }
 
+                // Public releases ship without the log viewer; Debug and builds
+                // made with `TLOCATION_LOGS` in SWIFT_ACTIVE_COMPILATION_CONDITIONS keep it.
+                #if DEBUG || TLOCATION_LOGS
                 Section("Diagnostics") {
                     // A push, not a sheet: Settings is already inside a
                     // `NavigationStack`, and the log screen adds no file
@@ -320,6 +323,7 @@ struct SettingsView: View {
                     Text("A record of what happened while connecting, mounting the DDI and simulating a location. Copy or share it when reporting a problem. Coordinates are never recorded.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+                #endif
 
                 Section("Help") {
                     Link(destination: SettingsLinks.pairingFileGuide) {
